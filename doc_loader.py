@@ -27,3 +27,4 @@ def load(path):
         return load_dir(path)
     docs = [{'content': load_file(path), 'source': os.path.basename(path)}]
     return docs
+
