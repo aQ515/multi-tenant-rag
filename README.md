@@ -43,7 +43,7 @@ FastAPI  ── BackgroundTasks（异步切分入库）
 ### 2. 安装
 
 ```powershell
-cd Medical-RAG-QA
+cd multi-tenant-rag
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt -i https://pypi.org/simple
