@@ -145,18 +145,24 @@ Rerank 有两种模式：
 
 ```bash
 python eval_colloquial.py    # TF-IDF 单路 top-3 命中率 + 口语问法探测
+python eval_hybrid_api.py    # 三路 A/B（TF-IDF / 向量 / 混合），向量走 DashScope API
 ```
 
-| 测试集 | 规模 | TF-IDF top-3 命中 |
-|---|---|---|
-| `test_questions.txt`（标注问题） | 9 条 | **9/9** |
-| 口语改写探测（「头疼」「肚子疼」「血压高要注意什么」） | 4 条 | **3/4** |
+| 测试集 | 规模 | TF-IDF | text-embedding-v3 | 混合（0.6 / 0.4） |
+|---|---|---|---|---|
+| `test_questions.txt`（标注问题） | 9 条 | 9/9 | 9/9 | 9/9 |
+| 口语改写探测 | 4 条 | **3/4** | **4/4** | **4/4** |
 
 标注问题全中，说明**在这 4 篇文档的小语料上纯字面检索已经够用**；漏检出现在口语说法
-（「血压高平时要注意什么」召回到了 metformin 文档），这就是同义词/表述差异带来的召回边界，
-也是引入 Embedding 语义路的动机。但这套环境**没有测混合检索相对单路的提升幅度**：
-向量路依赖 `text2vec-base-chinese`（需 sentence-transformers / torch，约 2GB），
-当前未安装，所以不给提升百分比。
+（「血压高平时要注意什么」被召回到 metformin 文档），这就是表述差异带来的召回边界。
+向量与混合检索**修复了这条漏检**（口语组 3/4 → 4/4），但样本只有 4 条，只能说明趋势，
+不能当统计显著的结论。
+
+`eval_hybrid_api.py` 用 DashScope 的 `text-embedding-v3`（1024 维）现算向量，
+经 OpenAI 兼容的 `/embeddings` 接口调用，不装 sentence-transformers / torch（约 2GB）。
+需要 `DASHSCOPE_API_KEY` 环境变量；融合权重 0.6 / 0.4 与 `backend/config.py` 保持一致。
+注意：这是**离线复算的评测**，验证的是检索算法本身，不等于 `backend/pipeline.py`
+在缺依赖时的线上表现。
 
 ## 七、已知限制
 
