@@ -141,33 +141,9 @@ Rerank 有两种模式：
 
 片段按 `user_id` 存在 `indexes/state.json` 的对应分组下，检索只取当前用户的数据。
 
-### 检索评测（可复现）
-
-```bash
-python eval_colloquial.py    # TF-IDF 单路 top-3 命中率 + 口语问法探测
-python eval_hybrid_api.py    # 三路 A/B（TF-IDF / 向量 / 混合），向量走 DashScope API
-```
-
-| 测试集 | 规模 | TF-IDF | text-embedding-v3 | 混合（0.6 / 0.4） |
-|---|---|---|---|---|
-| `test_questions.txt`（标注问题） | 9 条 | 9/9 | 9/9 | 9/9 |
-| 口语改写探测 | 4 条 | **3/4** | **4/4** | **4/4** |
-
-标注问题全中，说明**在这 4 篇文档的小语料上纯字面检索已经够用**；漏检出现在口语说法
-（「血压高平时要注意什么」被召回到 metformin 文档），这就是表述差异带来的召回边界。
-向量与混合检索**修复了这条漏检**（口语组 3/4 → 4/4），但样本只有 4 条，只能说明趋势，
-不能当统计显著的结论。
-
-`eval_hybrid_api.py` 用 DashScope 的 `text-embedding-v3`（1024 维）现算向量，
-经 OpenAI 兼容的 `/embeddings` 接口调用，不装 sentence-transformers / torch（约 2GB）。
-需要 `DASHSCOPE_API_KEY` 环境变量；融合权重 0.6 / 0.4 与 `backend/config.py` 保持一致。
-注意：这是**离线复算的评测**，验证的是检索算法本身，不等于 `backend/pipeline.py`
-在缺依赖时的线上表现。
-
 ## 七、已知限制
 
 - 上传内容存本地文件和 JSON，不适合多实例部署；
 - PDF 只做纯文本抽取，扫描件（图片型）需要额外的 OCR；
 - 混合检索的权重是固定值，没有针对具体文档集调优；
-- **评测规模小**：标注问题 9 条、口语探测 4 条，语料只有 4 篇示例文档，结论仅适用于该语料；
 - 未配置 Key 时问答会返回生成失败，但检索与来源仍可用。
