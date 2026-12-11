@@ -102,9 +102,35 @@ async function upload(f) {
   const r = await fetch('/api/upload?user_id=' + USER, {method:'POST', body:fd});
   const data = await r.json();
   if (data.error) { addMsg('系统', data.error); return; }
-  addMsg('系统', '已上传，后台解析中…');
+  const msg = addMsg('系统', '已上传，后台解析中…');
   loadDocs();
-  setTimeout(loadDocs, 3000);
+  waitDoc(data.id, msg);
+}
+
+// 文档解析在后台任务里跑，前端轮询到终态后更新那句提示
+async function waitDoc(id, msg) {
+  const setText = t => { const b = msg.querySelector('.body'); if (b) b.textContent = t; };
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 1000));
+    try {
+      const r = await fetch('/api/docs?user_id=' + USER);
+      if (!r.ok) continue;
+      const data = await r.json();
+      const d = (data.docs || []).find(x => x.id === id);
+      if (!d) continue;
+      if (d.status === 'ready') {
+        setText('解析完成：' + (d.chunks_count || 0) + ' 个片段，现在可以提问了');
+        loadDocs();
+        return;
+      }
+      if (d.status === 'error') {
+        setText('解析失败：' + (d.error || '未知错误'));
+        loadDocs();
+        return;
+      }
+    } catch (e) { /* 网络抖动，下一轮再查 */ }
+  }
+  setText('解析仍在进行中，可查看左侧文档列表');
 }
 
 drop.onclick = () => fileInput.click();
