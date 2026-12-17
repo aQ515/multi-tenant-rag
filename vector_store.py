@@ -12,7 +12,6 @@ def cosine(a, b):
     """算两个向量的余弦相似度"""
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-8))
 
-
 def search(store, qvec, topk=3, threshold=0.3):
     """按向量找最像的几个片段，太不像的丢掉，重复的也去掉"""
     scores = []
