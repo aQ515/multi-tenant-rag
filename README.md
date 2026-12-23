@@ -105,7 +105,7 @@ docker compose up -d --build
 `POST /chat` 请求体：
 
 ```json
-{"question": "布洛芬禁忌什么", "user_id": "default"}
+{"question": "年假怎么算", "user_id": "default"}
 ```
 
 SSE 事件：`stage`（阶段进度）→ `token`（逐字回答）→ `done`（来源与命中数）。
@@ -120,7 +120,7 @@ vector_store.py       # 向量检索（保留）
 generator.py          # 拼 prompt + 调模型（保留）
 doc_loader.py         # 文件读取（保留）
 eval.py               # 检索评测脚本（保留）
-data/                 # 原有示例文档
+data/                 # 企业制度示例文档（考勤休假/差旅报销/信息安全/入职离职）
 backend/
 ├── main.py           # FastAPI 应用与接口
 ├── config.py         # 配置
@@ -140,6 +140,16 @@ Rerank 有两种模式：
 - `RERANK_ENABLED=0`：按查询词在片段中的覆盖度结合检索分数打分。
 
 片段按 `user_id` 存在 `indexes/state.json` 的对应分组下，检索只取当前用户的数据。
+
+### 评测驱动：为什么要混合检索
+
+`eval.py` 在 `test_questions.txt`（9 条，含标准问法与口语化改写）上对比单路召回：
+
+- TF-IDF（字面）命中 **8/9**；Embedding（语义）命中 **9/9**。
+- 唯一漏检的是口语化问法「年假怎么算」：制度原文写的是「带薪年休假」，
+  jieba 切词后「年假」与「带薪年休假」无字面交集，TF-IDF 召回失败；
+  Embedding 通过语义相似把对应片段补回。
+- 据此引入 TF-IDF + Embedding 双路混合检索，修复这类同义/口语化字面失配。
 
 ## 七、已知限制
 
