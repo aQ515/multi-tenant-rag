@@ -19,6 +19,15 @@ class Settings:
     CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "60"))
     TOP_K = int(os.getenv("TOP_K", "8"))
 
+    # 混合检索融合参数（由评测集网格搜索选定）
+    # 46 条评测集上网格搜索 6 组权重后选定 0.7/0.3（MRR@10 最优）
+    HYBRID_VEC_WEIGHT = float(os.getenv("HYBRID_VEC_WEIGHT", "0.7"))
+    HYBRID_TFIDF_WEIGHT = float(os.getenv("HYBRID_TFIDF_WEIGHT", "0.3"))
+    # TF-IDF 最低相似度，低于此值的噪声片段不进入融合池
+    TFIDF_MIN_SCORE = float(os.getenv("TFIDF_MIN_SCORE", "0.05"))
+    # 向量路最低余弦相似度
+    VEC_MIN_SCORE = float(os.getenv("VEC_MIN_SCORE", "0.25"))
+
     # Rerank：装了 cross-encoder 就用，没装降级为规则打分
     RERANK_MODEL = os.getenv("RERANK_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
     RERANK_ENABLED = os.getenv("RERANK_ENABLED", "0") == "1"
